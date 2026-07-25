@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contador de Puntos U.W.O.M.</title>
+  <style>
+    :root {
+      --fondo: #f3ead7;
+      --pergamino: #fffaf0;
+      --borde: #8b6f47;
+      --texto: #2c241b;
+      --dorado: #b58b2a;
+      --gry: #8f1d1d;
+      --huff: #b68b00;
+      --rav: #1d4f91;
+      --sly: #1f6b3a;
+      --seleccion: #f3df9b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--texto);
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,.4), transparent 35%),
+        linear-gradient(135deg, #d7c19d, #f5eedf);
+    }
+
+    .contenedor {
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      background: var(--pergamino);
+      border: 2px solid var(--borde);
+      border-radius: 18px;
+      box-shadow: 0 16px 40px rgba(44, 36, 27, .22);
+      overflow: hidden;
+    }
+
+    header {
+      text-align: center;
+      padding: 28px 20px 18px;
+      border-bottom: 2px solid rgba(139, 111, 71, .35);
+      background: linear-gradient(to bottom, #fffdf7, #f5ead4);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+    }
+
+    .subtitulo {
+      margin: 8px 0 0;
+      color: #6b5840;
+    }
+
+    main {
+      padding: 24px;
+    }
+
+    .panel {
+      display: grid;
+      gap: 18px;
+      padding: 20px;
+      border: 1px solid rgba(139, 111, 71, .35);
+      border-radius: 14px;
+      background: rgba(255,255,255,.65);
+    }
+
+    .tipos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .tipos label {
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      border: 2px solid #bba37c;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1.35rem;
+      line-height: 1.6;
+      background: #fffef9;
+      color: var(--texto);
+    }
+
+    textarea:focus {
+      outline: 3px solid rgba(181, 139, 42, .2);
+      border-color: var(--dorado);
+    }
+
+    .ayuda {
+      margin: -8px 0 0;
+      font-size: .92rem;
+      color: #6f604e;
+    }
+
+    .botones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform .15s ease, opacity .15s ease, box-shadow .15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(0,0,0,.14);
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .primario {
+      background: #49361f;
+      color: white;
+    }
+
+    .peligro {
+      background: #8d2b2b;
+      color: white;
+    }
+
+    .secundario {
+      background: #e3d2ad;
+      color: #332719;
+    }
+
+    .mensaje {
+      min-height: 24px;
+      font-weight: bold;
+    }
+
+    .mensaje.error {
+      color: #9c2424;
+    }
+
+    .mensaje.ok {
+      color: #25643a;
+    }
+
+    .tabla-contenedor {
+      margin-top: 26px;
+      overflow-x: auto;
+      border: 1px solid rgba(139, 111, 71, .4);
+      border-radius: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      background: white;
+    }
+
+    th,
+    td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #ddd1ba;
+      text-align: center;
+    }
+
+    thead th {
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    th:first-child {
+      background: #4a3a28;
+    }
+
+    .th-gry { background: var(--gry); }
+    .th-huff { background: var(--huff); color: #211a00; }
+    .th-rav { background: var(--rav); }
+    .th-sly { background: var(--sly); }
+
+    tbody tr:not(.fila-total) {
+      cursor: pointer;
+    }
+
+    tbody tr:not(.fila-total):hover {
+      background: #fff6dc;
+    }
+
+    tbody tr.seleccionada {
+      background: var(--seleccion);
+      outline: 2px solid var(--dorado);
+      outline-offset: -2px;
+    }
+
+    .fila-total {
+      font-weight: bold;
+      background: #eee2c8;
+      font-size: 1.05rem;
+    }
+
+    .tipo-ronda {
+      display: block;
+      margin-top: 4px;
+      font-size: .78rem;
+      color: #6a5942;
+      font-weight: normal;
+    }
+
+    .acciones {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .nuevo-contador {
+      margin-top: 34px;
+      padding-top: 24px;
+      border-top: 2px dashed rgba(139, 111, 71, .45);
+      text-align: center;
+    }
+
+    .vacio {
+      color: #7a6a55;
+      font-style: italic;
+    }
+
+    @media (max-width: 650px) {
+      body {
+        padding: 10px;
+      }
+
+      main {
+        padding: 16px;
+      }
+
+      .botones button,
+      .acciones button,
+      .nuevo-contador button {
+        width: 100%;
+      }
+
+      .tipos {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="contenedor">
+    <header>
+      <h1>🏆 Contador de Puntos U.W.O.M.</h1>
+      <p class="subtitulo">Copa de las Casas</p>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div>
+          <strong>Tipo de ronda:</strong>
+          <div class="tipos">
+            <label>
+              <input type="radio" name="tipoRonda" value="normal" checked />
+              Normal
+            </label>
+
+            <label>
+              <input type="radio" name="tipoRonda" value="doble" />
+              Doble
+            </label>
+
+            <label>
+              <input type="radio" name="tipoRonda" value="triple" />
+              Triple
+            </label>
+
+            <label>
+              <input type="radio" name="tipoRonda" value="edicion" />
+              Edición
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="corazones"><strong>Pega aquí los corazones:</strong></label>
+          <textarea
+            id="corazones"
+            placeholder="Ejemplo: ❤️❤️💛💙❤️💚💚❤️💛"
+            autocomplete="off"
+          ></textarea>
+          <p class="ayuda">
+            Se aceptan corazones pegados, con espacios o con saltos de línea.
+          </p>
+        </div>
+
+        <div class="botones">
+          <button type="button" id="btnGuardar" class="primario">
+            Guardar ronda
+          </button>
+        </div>
+
+        <div id="mensaje" class="mensaje" aria-live="polite"></div>
+      </section>
+
+      <section class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Ronda</th>
+              <th class="th-gry">❤️ Gryffindor</th>
+              <th class="th-huff">💛 Hufflepuff</th>
+              <th class="th-rav">💙 Ravenclaw</th>
+              <th class="th-sly">💚 Slytherin</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpoTabla"></tbody>
+          <tfoot>
+            <tr class="fila-total">
+              <td>Total</td>
+              <td id="totalGry">0</td>
+              <td id="totalHuff">0</td>
+              <td id="totalRav">0</td>
+              <td id="totalSly">0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <div class="acciones">
+        <button type="button" id="btnQuitar" class="peligro" disabled>
+          Quitar ronda seleccionada
+        </button>
+      </div>
+
+      <section class="nuevo-contador">
+        <button type="button" id="btnNuevo" class="secundario">
+          Nuevo contador
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+
+    const CLAVE_ALMACENAMIENTO = "contadorUwomRondas";
+
+    const nombresCasa = {
+      "❤️": "gry",
+      "❤": "gry",
+      "💛": "huff",
+      "💙": "rav",
+      "💚": "sly"
+    };
+
+    const elementos = {
+      corazones: document.getElementById("corazones"),
+      btnGuardar: document.getElementById("btnGuardar"),
+      btnQuitar: document.getElementById("btnQuitar"),
+      btnNuevo: document.getElementById("btnNuevo"),
+      cuerpoTabla: document.getElementById("cuerpoTabla"),
+      mensaje: document.getElementById("mensaje"),
+      totalGry: document.getElementById("totalGry"),
+      totalHuff: document.getElementById("totalHuff"),
+      totalRav: document.getElementById("totalRav"),
+      totalSly: document.getElementById("totalSly")
+    };
+
+    let rondas = cargarRondas();
+    let rondaSeleccionadaId = null;
+
+    function cargarRondas() {
+      try {
+        const guardadas = localStorage.getItem(CLAVE_ALMACENAMIENTO);
+        return guardadas ? JSON.parse(guardadas) : [];
+      } catch (error) {
+        console.error("No se pudieron cargar las rondas:", error);
+        return [];
+      }
+    }
+
+    function guardarEnNavegador() {
+      localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(rondas));
+    }
+
+    function obtenerTipoSeleccionado() {
+      return document.querySelector('input[name="tipoRonda"]:checked').value;
+    }
+
+    function extraerCorazones(texto) {
+      const patron = /❤️|❤|💛|💙|💚/gu;
+      return texto.match(patron) || [];
+    }
+
+    function calcularRonda(listaCorazones, tipo) {
+      const resultado = {
+        gry: 0,
+        huff: 0,
+        rav: 0,
+        sly: 0
+      };
+
+      listaCorazones.forEach((corazon, indice) => {
+        const casa = nombresCasa[corazon];
+
+        if (!casa) {
+          return;
+        }
+
+        let puntos;
+
+        if (tipo === "edicion") {
+          puntos = 50;
+        } else {
+          let puntosBase;
+
+          if (indice === 0) {
+            puntosBase = 1000;
+          } else if (indice === 1) {
+            puntosBase = 500;
+          } else if (indice === 2) {
+            puntosBase = 250;
+          } else {
+            puntosBase = 100;
+          }
+
+          const multiplicador =
+            tipo === "doble" ? 2 :
+            tipo === "triple" ? 3 : 1;
+
+          puntos = puntosBase * multiplicador;
+        }
+
+        resultado[casa] += puntos;
+      });
+
+      return resultado;
+    }
+
+    function crearEtiquetaRonda(tipo) {
+      if (tipo === "edicion") {
+        const cantidadEdicion = rondas.filter(r => r.tipo === "edicion").length + 1;
+        return cantidadEdicion === 1 ? "Edición" : `Edición ${cantidadEdicion}`;
+      }
+
+      const cantidadCompetencia =
+        rondas.filter(r => r.tipo !== "edicion").length + 1;
+
+      return String(cantidadCompetencia);
+    }
+
+    function guardarRonda() {
+      limpiarMensaje();
+
+      const texto = elementos.corazones.value.trim();
+      const corazones = extraerCorazones(texto);
+
+      if (corazones.length === 0) {
+        mostrarMensaje("Pega al menos un corazón válido antes de guardar.", "error");
+        elementos.corazones.focus();
+        return;
+      }
+
+      const tipo = obtenerTipoSeleccionado();
+      const puntos = calcularRonda(corazones, tipo);
+
+      const nuevaRonda = {
+        id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+        etiqueta: crearEtiquetaRonda(tipo),
+        tipo,
+        corazones,
+        puntos
+      };
+
+      rondas.push(nuevaRonda);
+      guardarEnNavegador();
+
+      elementos.corazones.value = "";
+      elementos.corazones.focus();
+
+      renderizarTabla();
+      mostrarMensaje(
+        `Ronda guardada correctamente con ${corazones.length} corazones.`,
+        "ok"
+      );
+    }
+
+    function renderizarTabla() {
+      elementos.cuerpoTabla.innerHTML = "";
+
+      if (rondas.length === 0) {
+        const fila = document.createElement("tr");
+        fila.innerHTML = `
+          <td colspan="5" class="vacio">
+            Todavía no hay rondas guardadas.
+          </td>
+        `;
+        elementos.cuerpoTabla.appendChild(fila);
+      } else {
+        rondas.forEach(ronda => {
+          const fila = document.createElement("tr");
+          fila.dataset.id = ronda.id;
+
+          if (ronda.id === rondaSeleccionadaId) {
+            fila.classList.add("seleccionada");
+          }
+
+          fila.innerHTML = `
+            <td>
+              ${escaparHtml(ronda.etiqueta)}
+              <span class="tipo-ronda">
+                ${
+                  ronda.tipo === "edicion" ? "Edición · 50 puntos c/u" :
+                  ronda.tipo === "doble" ? "Doble · ×2" :
+                  ronda.tipo === "triple" ? "Triple · ×3" :
+                  "Normal"
+                }
+              </span>
+            </td>
+            <td>${formatearNumero(ronda.puntos.gry)}</td>
+            <td>${formatearNumero(ronda.puntos.huff)}</td>
+            <td>${formatearNumero(ronda.puntos.rav)}</td>
+            <td>${formatearNumero(ronda.puntos.sly)}</td>
+          `;
+
+          fila.addEventListener("click", () => seleccionarRonda(ronda.id));
+          elementos.cuerpoTabla.appendChild(fila);
+        });
+      }
+
+      actualizarTotales();
+      elementos.btnQuitar.disabled = rondaSeleccionadaId === null;
+    }
+
+    function seleccionarRonda(id) {
+      rondaSeleccionadaId = rondaSeleccionadaId === id ? null : id;
+      renderizarTabla();
+    }
+
+    function quitarRondaSeleccionada() {
+      if (!rondaSeleccionadaId) {
+        return;
+      }
+
+      const ronda = rondas.find(r => r.id === rondaSeleccionadaId);
+
+      if (!ronda) {
+        rondaSeleccionadaId = null;
+        renderizarTabla();
+        return;
+      }
+
+      const confirmar = window.confirm(
+        `¿Deseas quitar la ronda "${ronda.etiqueta}"?`
+      );
+
+      if (!confirmar) {
+        return;
+      }
+
+      rondas = rondas.filter(r => r.id !== rondaSeleccionadaId);
+      rondaSeleccionadaId = null;
+
+      renumerarRondas();
+      guardarEnNavegador();
+      renderizarTabla();
+      mostrarMensaje("La ronda fue eliminada.", "ok");
+    }
+
+    function renumerarRondas() {
+      let competencia = 0;
+      let edicion = 0;
+
+      rondas.forEach(ronda => {
+        if (ronda.tipo === "edicion") {
+          edicion += 1;
+          ronda.etiqueta = edicion === 1 ? "Edición" : `Edición ${edicion}`;
+        } else {
+          competencia += 1;
+          ronda.etiqueta = String(competencia);
+        }
+      });
+    }
+
+    function actualizarTotales() {
+      const totales = rondas.reduce(
+        (acumulado, ronda) => {
+          acumulado.gry += ronda.puntos.gry;
+          acumulado.huff += ronda.puntos.huff;
+          acumulado.rav += ronda.puntos.rav;
+          acumulado.sly += ronda.puntos.sly;
+          return acumulado;
+        },
+        { gry: 0, huff: 0, rav: 0, sly: 0 }
+      );
+
+      elementos.totalGry.textContent = formatearNumero(totales.gry);
+      elementos.totalHuff.textContent = formatearNumero(totales.huff);
+      elementos.totalRav.textContent = formatearNumero(totales.rav);
+      elementos.totalSly.textContent = formatearNumero(totales.sly);
+    }
+
+    function nuevoContador() {
+      if (rondas.length === 0) {
+        mostrarMensaje("El contador ya está vacío.", "error");
+        return;
+      }
+
+      const confirmar = window.confirm(
+        "¿Deseas eliminar todas las rondas y comenzar un nuevo contador?"
+      );
+
+      if (!confirmar) {
+        return;
+      }
+
+      rondas = [];
+      rondaSeleccionadaId = null;
+      localStorage.removeItem(CLAVE_ALMACENAMIENTO);
+
+      elementos.corazones.value = "";
+      document.querySelector(
+        'input[name="tipoRonda"][value="normal"]'
+      ).checked = true;
+
+      renderizarTabla();
+      mostrarMensaje("Se inició un nuevo contador.", "ok");
+    }
+
+    function mostrarMensaje(texto, tipo) {
+      elementos.mensaje.textContent = texto;
+      elementos.mensaje.className = `mensaje ${tipo}`;
+    }
+
+    function limpiarMensaje() {
+      elementos.mensaje.textContent = "";
+      elementos.mensaje.className = "mensaje";
+    }
+
+    function formatearNumero(numero) {
+      return new Intl.NumberFormat("es-MX").format(numero);
+    }
+
+    function escaparHtml(texto) {
+      return String(texto)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    elementos.btnGuardar.addEventListener("click", guardarRonda);
+    elementos.btnQuitar.addEventListener("click", quitarRondaSeleccionada);
+    elementos.btnNuevo.addEventListener("click", nuevoContador);
+
+    elementos.corazones.addEventListener("keydown", evento => {
+      if ((evento.ctrlKey || evento.metaKey) && evento.key === "Enter") {
+        guardarRonda();
+      }
+    });
+
+    renderizarTabla();
+  </script>
+</body>
+</html>
