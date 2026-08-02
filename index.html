@@ -85,6 +85,16 @@
       font-weight: bold;
     }
 
+    .instruccion {
+      margin: 0;
+      padding: 12px 14px;
+      border-left: 4px solid var(--dorado);
+      border-radius: 8px;
+      background: #fff6d8;
+      line-height: 1.5;
+      color: #59472d;
+    }
+
     textarea {
       width: 100%;
       min-height: 120px;
@@ -299,21 +309,29 @@
             </label>
 
             <label>
-              <input type="radio" name="tipoRonda" value="edicion" />
-              Edición
+              <input type="radio" name="tipoRonda" value="final" />
+              Actividad final
             </label>
           </div>
         </div>
 
+        <p class="instruccion">
+          <strong>Instrucción:</strong> pega toda la secuencia en un solo bloque.
+          Escribe <strong>Edi</strong>, <strong>edi</strong>, <strong>Ed</strong> o <strong>ed</strong>
+          antes de los corazones editados. Los corazones anteriores cuentan por orden
+          de llegada y los posteriores cuentan como edición. Otros textos y emojis
+          serán ignorados. En Actividad final no se generan puntos de edición.
+        </p>
+
         <div>
-          <label for="corazones"><strong>Pega aquí los corazones:</strong></label>
+          <label for="corazones"><strong>Corazones:</strong></label>
           <textarea
             id="corazones"
-            placeholder="Ejemplo: ❤️❤️💛💙❤️💚💚❤️💛"
+            placeholder="Ejemplo: ❤️❤️💛💙❤️ Edi 💚❤️💛"
             autocomplete="off"
           ></textarea>
           <p class="ayuda">
-            Se aceptan corazones pegados, con espacios o con saltos de línea.
+            Solo se reconocen ❤️ 💛 💙 💚 y el separador Edi / edi / Ed / ed.
           </p>
         </div>
 
@@ -367,7 +385,7 @@
   <script>
     "use strict";
 
-    const CLAVE_ALMACENAMIENTO = "contadorUwomRondas";
+    const CLAVE_ALMACENAMIENTO = "contadorUwomRondasV2";
 
     const nombresCasa = {
       "❤️": "gry",
@@ -391,7 +409,7 @@
     };
 
     let rondas = cargarRondas();
-    let rondaSeleccionadaId = null;
+    let grupoSeleccionadoId = null;
 
     function cargarRondas() {
       try {
@@ -416,43 +434,55 @@
       return texto.match(patron) || [];
     }
 
-    function calcularRonda(listaCorazones, tipo) {
-      const resultado = {
-        gry: 0,
-        huff: 0,
-        rav: 0,
-        sly: 0
+    function dividirEntrada(texto, tipo) {
+      if (tipo === "final") {
+        return { principales: extraerCorazones(texto), editados: [] };
+      }
+
+      const patronSeparador = /(?:^|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ])(Edi|edi|Ed|ed)(?=$|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ])/u;
+      const coincidencia = patronSeparador.exec(texto);
+
+      if (!coincidencia) {
+        return { principales: extraerCorazones(texto), editados: [] };
+      }
+
+      const inicio = coincidencia.index + coincidencia[0].indexOf(coincidencia[1]);
+      const fin = inicio + coincidencia[1].length;
+
+      return {
+        principales: extraerCorazones(texto.slice(0, inicio)),
+        editados: extraerCorazones(texto.slice(fin))
       };
+    }
 
-      listaCorazones.forEach((corazon, indice) => {
+    function resultadoVacio() {
+      return { gry: 0, huff: 0, rav: 0, sly: 0 };
+    }
+
+    function calcularPrincipales(corazones, tipo) {
+      const resultado = resultadoVacio();
+
+      corazones.forEach((corazon, indice) => {
         const casa = nombresCasa[corazon];
-
-        if (!casa) {
-          return;
-        }
+        if (!casa) return;
 
         let puntos;
 
-        if (tipo === "edicion") {
-          puntos = 50;
+        if (tipo === "final") {
+          if (indice === 0) puntos = 2000;
+          else if (indice === 1) puntos = 1000;
+          else if (indice === 2) puntos = 500;
+          else if (indice <= 5) puntos = 250;
+          else puntos = 100;
         } else {
-          let puntosBase;
+          let base;
+          if (indice === 0) base = 1000;
+          else if (indice === 1) base = 500;
+          else if (indice === 2) base = 250;
+          else base = 100;
 
-          if (indice === 0) {
-            puntosBase = 1000;
-          } else if (indice === 1) {
-            puntosBase = 500;
-          } else if (indice === 2) {
-            puntosBase = 250;
-          } else {
-            puntosBase = 100;
-          }
-
-          const multiplicador =
-            tipo === "doble" ? 2 :
-            tipo === "triple" ? 3 : 1;
-
-          puntos = puntosBase * multiplicador;
+          const multiplicador = tipo === "doble" ? 2 : tipo === "triple" ? 3 : 1;
+          puntos = base * multiplicador;
         }
 
         resultado[casa] += puntos;
@@ -461,50 +491,62 @@
       return resultado;
     }
 
-    function crearEtiquetaRonda(tipo) {
-      if (tipo === "edicion") {
-        const cantidadEdicion = rondas.filter(r => r.tipo === "edicion").length + 1;
-        return cantidadEdicion === 1 ? "Edición" : `Edición ${cantidadEdicion}`;
-      }
+    function calcularEdicion(corazones, tipo) {
+      const resultado = resultadoVacio();
+      const valor = tipo === "doble" ? 100 : tipo === "triple" ? 150 : 50;
 
-      const cantidadCompetencia =
-        rondas.filter(r => r.tipo !== "edicion").length + 1;
+      corazones.forEach(corazon => {
+        const casa = nombresCasa[corazon];
+        if (casa) resultado[casa] += valor;
+      });
 
-      return String(cantidadCompetencia);
+      return resultado;
     }
 
     function guardarRonda() {
       limpiarMensaje();
 
       const texto = elementos.corazones.value.trim();
-      const corazones = extraerCorazones(texto);
+      const tipo = obtenerTipoSeleccionado();
 
-      if (corazones.length === 0) {
-        mostrarMensaje("Pega al menos un corazón válido antes de guardar.", "error");
-        elementos.corazones.focus();
+      if (!texto) {
+        mostrarMensaje("Pega la secuencia antes de guardar.", "error");
         return;
       }
 
-      const tipo = obtenerTipoSeleccionado();
-      const puntos = calcularRonda(corazones, tipo);
+      const partes = dividirEntrada(texto, tipo);
 
-      const nuevaRonda = {
-        id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
-        etiqueta: crearEtiquetaRonda(tipo),
+      if (partes.principales.length === 0) {
+        mostrarMensaje("No se encontraron corazones válidos antes del separador.", "error");
+        return;
+      }
+
+      const numero = rondas.length + 1;
+      const grupoId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+
+      rondas.push({
+        grupoId,
+        numero,
         tipo,
-        corazones,
-        puntos
-      };
+        principales: {
+          corazones: partes.principales,
+          puntos: calcularPrincipales(partes.principales, tipo)
+        },
+        edicion: partes.editados.length > 0 ? {
+          corazones: partes.editados,
+          puntos: calcularEdicion(partes.editados, tipo)
+        } : null
+      });
 
-      rondas.push(nuevaRonda);
       guardarEnNavegador();
-
       elementos.corazones.value = "";
       elementos.corazones.focus();
-
       renderizarTabla();
+
       mostrarMensaje(
-        `Ronda guardada correctamente con ${corazones.length} corazones.`,
+        partes.editados.length > 0
+          ? `Ronda ${numero} guardada con su edición.`
+          : `Ronda ${numero} guardada.`,
         "ok"
       );
     }
@@ -513,115 +555,86 @@
       elementos.cuerpoTabla.innerHTML = "";
 
       if (rondas.length === 0) {
-        const fila = document.createElement("tr");
-        fila.innerHTML = `
-          <td colspan="5" class="vacio">
-            Todavía no hay rondas guardadas.
-          </td>
-        `;
-        elementos.cuerpoTabla.appendChild(fila);
+        elementos.cuerpoTabla.innerHTML = '<tr><td colspan="5" class="vacio">Todavía no hay rondas guardadas.</td></tr>';
       } else {
         rondas.forEach(ronda => {
-          const fila = document.createElement("tr");
-          fila.dataset.id = ronda.id;
-
-          if (ronda.id === rondaSeleccionadaId) {
-            fila.classList.add("seleccionada");
-          }
-
-          fila.innerHTML = `
-            <td>
-              ${escaparHtml(ronda.etiqueta)}
-              <span class="tipo-ronda">
-                ${
-                  ronda.tipo === "edicion" ? "Edición · 50 puntos c/u" :
-                  ronda.tipo === "doble" ? "Doble · ×2" :
-                  ronda.tipo === "triple" ? "Triple · ×3" :
-                  "Normal"
-                }
-              </span>
-            </td>
-            <td>${formatearNumero(ronda.puntos.gry)}</td>
-            <td>${formatearNumero(ronda.puntos.huff)}</td>
-            <td>${formatearNumero(ronda.puntos.rav)}</td>
-            <td>${formatearNumero(ronda.puntos.sly)}</td>
-          `;
-
-          fila.addEventListener("click", () => seleccionarRonda(ronda.id));
-          elementos.cuerpoTabla.appendChild(fila);
+          agregarFila(ronda, false);
+          if (ronda.edicion) agregarFila(ronda, true);
         });
       }
 
       actualizarTotales();
-      elementos.btnQuitar.disabled = rondaSeleccionadaId === null;
+      elementos.btnQuitar.disabled = grupoSeleccionadoId === null;
     }
 
-    function seleccionarRonda(id) {
-      rondaSeleccionadaId = rondaSeleccionadaId === id ? null : id;
+    function agregarFila(ronda, esEdicion) {
+      const fila = document.createElement("tr");
+      fila.dataset.grupoId = ronda.grupoId;
+
+      if (ronda.grupoId === grupoSeleccionadoId) fila.classList.add("seleccionada");
+
+      const puntos = esEdicion ? ronda.edicion.puntos : ronda.principales.puntos;
+      const etiqueta = esEdicion ? `Edición ${ronda.numero}` : ronda.numero;
+
+      fila.innerHTML = `
+        <td>
+          ${etiqueta}
+          <span class="tipo-ronda">${nombreTipo(ronda.tipo)}</span>
+        </td>
+        <td>${formatearNumero(puntos.gry)}</td>
+        <td>${formatearNumero(puntos.huff)}</td>
+        <td>${formatearNumero(puntos.rav)}</td>
+        <td>${formatearNumero(puntos.sly)}</td>
+      `;
+
+      fila.addEventListener("click", () => seleccionarGrupo(ronda.grupoId));
+      elementos.cuerpoTabla.appendChild(fila);
+    }
+
+    function seleccionarGrupo(grupoId) {
+      grupoSeleccionadoId = grupoSeleccionadoId === grupoId ? null : grupoId;
       renderizarTabla();
     }
 
     function quitarRondaSeleccionada() {
-      if (!rondaSeleccionadaId) {
-        return;
-      }
+      if (!grupoSeleccionadoId) return;
 
-      const ronda = rondas.find(r => r.id === rondaSeleccionadaId);
+      const ronda = rondas.find(r => r.grupoId === grupoSeleccionadoId);
+      if (!ronda) return;
 
-      if (!ronda) {
-        rondaSeleccionadaId = null;
-        renderizarTabla();
-        return;
-      }
+      const texto = ronda.edicion
+        ? `¿Deseas quitar la ronda ${ronda.numero} y su fila de edición?`
+        : `¿Deseas quitar la ronda ${ronda.numero}?`;
 
-      const confirmar = window.confirm(
-        `¿Deseas quitar la ronda "${ronda.etiqueta}"?`
-      );
+      if (!window.confirm(texto)) return;
 
-      if (!confirmar) {
-        return;
-      }
-
-      rondas = rondas.filter(r => r.id !== rondaSeleccionadaId);
-      rondaSeleccionadaId = null;
-
-      renumerarRondas();
+      rondas = rondas.filter(r => r.grupoId !== grupoSeleccionadoId);
+      rondas.forEach((r, i) => r.numero = i + 1);
+      grupoSeleccionadoId = null;
       guardarEnNavegador();
       renderizarTabla();
       mostrarMensaje("La ronda fue eliminada.", "ok");
     }
 
-    function renumerarRondas() {
-      let competencia = 0;
-      let edicion = 0;
+    function actualizarTotales() {
+      const total = resultadoVacio();
 
       rondas.forEach(ronda => {
-        if (ronda.tipo === "edicion") {
-          edicion += 1;
-          ronda.etiqueta = edicion === 1 ? "Edición" : `Edición ${edicion}`;
-        } else {
-          competencia += 1;
-          ronda.etiqueta = String(competencia);
-        }
+        sumar(total, ronda.principales.puntos);
+        if (ronda.edicion) sumar(total, ronda.edicion.puntos);
       });
+
+      elementos.totalGry.textContent = formatearNumero(total.gry);
+      elementos.totalHuff.textContent = formatearNumero(total.huff);
+      elementos.totalRav.textContent = formatearNumero(total.rav);
+      elementos.totalSly.textContent = formatearNumero(total.sly);
     }
 
-    function actualizarTotales() {
-      const totales = rondas.reduce(
-        (acumulado, ronda) => {
-          acumulado.gry += ronda.puntos.gry;
-          acumulado.huff += ronda.puntos.huff;
-          acumulado.rav += ronda.puntos.rav;
-          acumulado.sly += ronda.puntos.sly;
-          return acumulado;
-        },
-        { gry: 0, huff: 0, rav: 0, sly: 0 }
-      );
-
-      elementos.totalGry.textContent = formatearNumero(totales.gry);
-      elementos.totalHuff.textContent = formatearNumero(totales.huff);
-      elementos.totalRav.textContent = formatearNumero(totales.rav);
-      elementos.totalSly.textContent = formatearNumero(totales.sly);
+    function sumar(destino, origen) {
+      destino.gry += origen.gry;
+      destino.huff += origen.huff;
+      destino.rav += origen.rav;
+      destino.sly += origen.sly;
     }
 
     function nuevoContador() {
@@ -630,25 +643,22 @@
         return;
       }
 
-      const confirmar = window.confirm(
-        "¿Deseas eliminar todas las rondas y comenzar un nuevo contador?"
-      );
-
-      if (!confirmar) {
-        return;
-      }
+      if (!window.confirm("¿Deseas eliminar todas las rondas y comenzar un nuevo contador?")) return;
 
       rondas = [];
-      rondaSeleccionadaId = null;
+      grupoSeleccionadoId = null;
       localStorage.removeItem(CLAVE_ALMACENAMIENTO);
-
       elementos.corazones.value = "";
-      document.querySelector(
-        'input[name="tipoRonda"][value="normal"]'
-      ).checked = true;
-
+      document.querySelector('input[name="tipoRonda"][value="normal"]').checked = true;
       renderizarTabla();
       mostrarMensaje("Se inició un nuevo contador.", "ok");
+    }
+
+    function nombreTipo(tipo) {
+      if (tipo === "doble") return "Doble";
+      if (tipo === "triple") return "Triple";
+      if (tipo === "final") return "Actividad final";
+      return "Normal";
     }
 
     function mostrarMensaje(texto, tipo) {
@@ -665,23 +675,12 @@
       return new Intl.NumberFormat("es-MX").format(numero);
     }
 
-    function escaparHtml(texto) {
-      return String(texto)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
-    }
-
     elementos.btnGuardar.addEventListener("click", guardarRonda);
     elementos.btnQuitar.addEventListener("click", quitarRondaSeleccionada);
     elementos.btnNuevo.addEventListener("click", nuevoContador);
 
     elementos.corazones.addEventListener("keydown", evento => {
-      if ((evento.ctrlKey || evento.metaKey) && evento.key === "Enter") {
-        guardarRonda();
-      }
+      if ((evento.ctrlKey || evento.metaKey) && evento.key === "Enter") guardarRonda();
     });
 
     renderizarTabla();
