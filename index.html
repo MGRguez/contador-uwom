@@ -470,16 +470,16 @@
 
         if (tipo === "final") {
           if (indice === 0) puntos = 2000;
-          else if (indice === 1) puntos = 1000;
-          else if (indice === 2) puntos = 500;
-          else if (indice <= 5) puntos = 250;
-          else puntos = 100;
+          else if (indice === 1) puntos = 1500;
+          else if (indice === 2) puntos = 1000;
+          else if (indice <= 5) puntos = 500;
+          else puntos = 250;
         } else {
           let base;
           if (indice === 0) base = 1000;
-          else if (indice === 1) base = 500;
-          else if (indice === 2) base = 250;
-          else base = 100;
+          else if (indice === 1) base = 750;
+          else if (indice === 2) base = 500;
+          else base = 250;
 
           const multiplicador = tipo === "doble" ? 2 : tipo === "triple" ? 3 : 1;
           puntos = base * multiplicador;
